@@ -671,7 +671,6 @@ def process_frame_async():
     """Background thread for YOLO inference"""
     global frozen, next_display_id, lost_spheros, arena_w_px, arena_h_px
     global evaluation_snapshot
-    hidden_label_ids: set[int] = set()
     while not stop_processing.is_set():
         try:
             while not evaluation_commands.empty():
@@ -695,14 +694,6 @@ def process_frame_async():
                     print(f"[sphero_spotter] Tuning updated: {applied}")
                 elif cmd.get("action") == "start_detection":
                     start_detection()
-                elif cmd.get("action") == "set_label_visibility":
-                    display_id = cmd.get("id")
-                    visible = cmd.get("visible")
-                    if type(display_id) is int and 0 <= display_id < N_SPHEROS and type(visible) is bool:
-                        if visible:
-                            hidden_label_ids.discard(display_id)
-                        else:
-                            hidden_label_ids.add(display_id)
                 elif cmd.get("action") == "assign_id":
                     try:
                         current_id = int(cmd["current_id"])
@@ -874,10 +865,9 @@ def process_frame_async():
                 class_name = class_name_for(cls_id)
                 cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 2)
                 cv2.circle(frame, (int(cx), int(cy)), 3, (0, 255, 0), -1)
-                if disp_id not in hidden_label_ids:
-                    label = f"{disp_id} {class_name} | Center: ({int(cx)}, {int(cy)})"
-                    cv2.putText(frame, label, (int(x1), int(y1) - 6),
-                                cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2, cv2.LINE_AA)
+                label = f"{disp_id} {class_name} | Center: ({int(cx)}, {int(cy)})"
+                cv2.putText(frame, label, (int(x1), int(y1) - 6),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2, cv2.LINE_AA)
                 if args.debug:
                     print(f"ID {disp_id} | {class_name} | Center: ({int(cx)}, {int(cy)})")
 
@@ -910,7 +900,6 @@ def process_frame_async():
                         gx, gy = pixel_to_grid_coords(cx, cy)
                         status_spheros.append({
                             "id": disp_id,
-                            "label_visible": disp_id not in hidden_label_ids,
                             "px": int(cx), "py": int(cy),
                             "gx": round(gx, 2), "gy": round(gy, 2),
                         })
