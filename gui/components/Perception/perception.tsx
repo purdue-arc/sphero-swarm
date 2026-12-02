@@ -22,6 +22,7 @@ import s from "./perception.module.css";
 
 interface SpheroDetection {
     id: number;
+    label_visible: boolean;
     px: number;
     py: number;
     gx: number;
@@ -516,6 +517,7 @@ export function Perception({
                                     <th className={s.th}>Pixel (px, py)</th>
                                     <th className={s.th}>Grid (x, y)</th>
                                     <th className={s.th}>Correct identity</th>
+                                    <th className={`${s.th} ${s.labelColumn}`}>Label</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -535,6 +537,18 @@ export function Perception({
                                                 onChange={e => sendCommand({ action: "assign_id", current_id: sp.id, target_id: Number(e.target.value) })}>
                                                 {spheroTags.map((tag, index) => <option key={`${tag}-${index}`} value={index}>{tag}</option>)}
                                             </select>
+                                        </td>
+                                        <td className={`${s.td} ${s.labelColumn}`}>
+                                            <input
+                                                type="checkbox"
+                                                aria-label={`Show camera label for Sphero ${sp.id}`}
+                                                checked={sp.label_visible}
+                                                onChange={e => sendCommand({
+                                                    action: "set_label_visibility",
+                                                    id: sp.id,
+                                                    visible: e.currentTarget.checked,
+                                                })}
+                                            />
                                         </td>
                                     </tr>
                                 ))}

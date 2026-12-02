@@ -493,6 +493,18 @@
     vertical-align: middle;
 }
 
+.labelColumn {
+    width: 1%;
+    padding-inline: 0.4rem;
+    text-align: center;
+}
+
+.labelColumn input {
+    margin: 0;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
 .idBadge {
     display: inline-flex;
     align-items: center;
