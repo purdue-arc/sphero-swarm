@@ -67,7 +67,14 @@ function App() {
   }, [])
 
   useEffect(() => {
-    window.electronAPI.getConstants().then(value => {
+    Promise.all([
+      window.electronAPI.getConstants(),
+      window.electronAPI.getPerceptionTuning(),
+    ]).then(([value, tuning]) => {
+      const threshold = tuning.BRIGHT_THRESH
+      if (typeof threshold === 'number' && Number.isFinite(threshold)) {
+        setPerceptionConfig(previous => ({ ...previous, brightThresh: threshold }))
+      }
       updateConstants(value)
       window.electronAPI.signalAppReady()
     }).catch(error => { setLoadError(String(error)); window.electronAPI.signalAppReady() })

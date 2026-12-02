@@ -107,7 +107,7 @@ default). Check that scale against your arena before interpreting inch errors.
 Along error is positive for overshoot; perpendicular error reports heading drift.
 Use the CSV to compare mean/worst endpoint error and pass percentage per robot.
 
-Optional `ROLL_EVALUATION` settings in `gui/constants.json` are read at perception
+Optional `ROLL_EVALUATION` settings in the project-root `constants.json` are read at perception
 startup: `SETTLE_SECONDS`, `JITTER_GRID`, `TOLERANCE_GRID`, and `TIMEOUT_SECONDS`.
 All must be positive. Keep timeout below the driver's 12-second evaluation wait.
 Restart both the driver and controls server after updating: the driver uses

@@ -1,11 +1,14 @@
 import { app, BrowserWindow, ipcMain } from "electron";
 import path from "path";
 import { existsSync } from "fs";
+import { readFile, rename, rm, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "url";
 import { spawn, spawnSync } from "child_process";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const constantsPath = path.resolve(__dirname, "../../constants.json");
 
 type UvCommand = {
   executable: string;
@@ -233,7 +236,6 @@ function normalizeConstantsForSave(raw: any) {
   if (!normalizedTraits.includes("head")) normalizedTraits[0] = "head";
 
   return {
-    ...raw,
     N_SPHEROS: n,
     SPHERO_TAGS: tags.slice(0, n),
     INITIAL_POSITIONS: positions.slice(0, n),
@@ -387,7 +389,11 @@ function waitForControlsStartup(windowMs = 15000, pollMs = 200): Promise<boolean
   });
 }
 
-ipcMain.handle("start-sphero-spotter", async (_event, config) => { startSpheroSpotter(config); return { status: "started" }; });
+ipcMain.handle("start-sphero-spotter", async (_event, config) => {
+  await constantsWriteQueue;
+  startSpheroSpotter(config);
+  return { status: "started" };
+});
 ipcMain.handle("stop-sphero-spotter", async () => { stopSpheroSpotter(); return { status: "stopped" }; });
 ipcMain.handle("get-constants", async () => {
   try { return await getConfig(); }
@@ -419,6 +425,7 @@ ipcMain.handle("get-service-status", () => ({
 ipcMain.handle("restart-perception", async (_event, config) => {
   stopSpheroSpotter(true);
   await new Promise(resolve => setTimeout(resolve, 350));
+  await constantsWriteQueue;
   startSpheroSpotter(config);
   return { status: "started" };
 });
@@ -434,17 +441,58 @@ ipcMain.handle("splash-button-clicked", () => {
   showMainAndCloseSplash();
   return { status: "splash-dismissed" };
 });
+const GENERAL_SETTINGS_KEYS = [
+  "GRID_WIDTH", "GRID_HEIGHT",
+  "SPHERO_SPEED", "SPHERO_DIAGONAL_SPEED", "ROLL_DURATION", "TURN_DURATION",
+  "SIM_SPEED", "SIM_DIST", "FRAMES", "SPHERO_SIM_RADIUS", "MAX_MONOMERS",
+  "EPSILON", "ARC_ROTATION",
+] as const;
+
+async function readConstantsFile() {
+  let content: string;
+  try {
+    content = await readFile(constantsPath, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw error;
+  }
+  const constants = JSON.parse(content);
+  if (!constants || typeof constants !== "object" || Array.isArray(constants)) {
+    throw new Error("constants.json must contain a JSON object");
+  }
+  return constants;
+}
+
+// Both settings handlers share this queue because they update the same file.
+let constantsWriteQueue: Promise<void> = Promise.resolve();
+
+function updateConstantsFile(update: (existing: Record<string, any>) => Record<string, any>) {
+  const operation = constantsWriteQueue.then(async () => {
+    const existing = await readConstantsFile();
+    const next = update(existing);
+    const tempPath = `${constantsPath}.${randomUUID()}.tmp`;
+    try {
+      await writeFile(tempPath, JSON.stringify(next, null, 2) + "\n", { flag: "wx" });
+      await rename(tempPath, constantsPath);
+    } finally {
+      await rm(tempPath, { force: true });
+    }
+  });
+  constantsWriteQueue = operation.catch(() => undefined);
+  return operation;
+}
+
 ipcMain.handle("save-constants", async (_event, constants) => {
   try {
-    const fs = await import("fs/promises");
-    const constantsPath = path.join(__dirname, "../../constants.json");
-    const normalized = normalizeConstantsForSave(constants);
-    await fs.writeFile(constantsPath, JSON.stringify(normalized, null, 2));
+    const roster = normalizeConstantsForSave(constants);
+    const settings = Object.fromEntries(
+      GENERAL_SETTINGS_KEYS.filter(key => Object.hasOwn(constants, key)).map(key => [key, constants[key]])
+    );
+    await updateConstantsFile(existing => ({ ...existing, ...settings, ...roster }));
     return { status: "saved" };
   } catch (error) { console.error("Error saving constants:", error); throw error; }
 });
-// Perception reads its tuning from gui/constants.json (not the root
-// constants.json that save-constants writes), so the sliders persist there.
+
 const PERCEPTION_TUNING_KEYS = [
   "BRIGHT_THRESH",
   "BRIGHT_MIN_AREA",
@@ -457,24 +505,16 @@ const PERCEPTION_TUNING_KEYS = [
   "MERGE_PEAK_SEP",
 ];
 
-function perceptionConstantsPath() {
-  return path.join(__dirname, "../constants.json");
-}
-
 ipcMain.handle("get-perception-tuning", async () => {
   try {
-    const fs = await import("fs/promises");
-    const raw = JSON.parse(await fs.readFile(perceptionConstantsPath(), "utf8"));
-    return raw?.PERCEPTION ?? {};
+    await constantsWriteQueue;
+    const constants = await readConstantsFile();
+    return constants.PERCEPTION ?? {};
   } catch (error) {
     console.error("Error reading perception tuning:", error);
     return {};
   }
 });
-
-// Slider writes land here. Serialised so a fast drag can't interleave a
-// read-modify-write and lose a value.
-let perceptionTuningWrite: Promise<any> = Promise.resolve();
 
 ipcMain.handle("save-perception-tuning", async (_event, values) => {
   const clean: Record<string, number | boolean> = {};
@@ -485,28 +525,12 @@ ipcMain.handle("save-perception-tuning", async (_event, values) => {
   }
   if (Object.keys(clean).length === 0) return { status: "nothing-to-save" };
 
-  const write = async () => {
-    const fs = await import("fs/promises");
-    const constantsPath = perceptionConstantsPath();
-    // Merge, so the rest of the file (and untouched tuning keys) survive
-    let existing: any = {};
-    try {
-      existing = JSON.parse(await fs.readFile(constantsPath, "utf8"));
-    } catch (error) {
-      console.error("Could not read constants for tuning merge, rewriting:", error);
-    }
-    existing.PERCEPTION = { ...(existing.PERCEPTION ?? {}), ...clean };
-    await fs.writeFile(constantsPath, JSON.stringify(existing, null, 2));
-    return { status: "saved", saved: clean };
-  };
-
-  // Queue behind the previous write whether it succeeded or not, so one
-  // failure doesn't poison every later save.
-  const queued = perceptionTuningWrite.then(write, write);
-  perceptionTuningWrite = queued.catch(() => undefined);
-
   try {
-    return await queued;
+    await updateConstantsFile(existing => ({
+      ...existing,
+      PERCEPTION: { ...existing.PERCEPTION, ...clean },
+    }));
+    return { status: "saved", saved: clean };
   } catch (error) {
     console.error("Error saving perception tuning:", error);
     throw error;

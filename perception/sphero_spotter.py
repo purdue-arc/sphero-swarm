@@ -47,7 +47,7 @@ PERCEPTION_DEFAULTS = {
 }
 
 # Load N_SPHEROS and the perception tuning from the shared constants file
-_constants_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gui', 'constants.json')
+_constants_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'constants.json')
 try:
     with open(_constants_path) as _f:
         _constants = json.load(_f)
@@ -140,8 +140,7 @@ def pixel_to_grid_coords(pixel_x, pixel_y):
         pixel_x, pixel_y, (0, 0), (arena_w_px, arena_h_px))
 # 
 
-arena_grid = ConfiguredGrid(os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), '..', 'constants.json'))
+arena_grid = ConfiguredGrid(_constants_path)
 arena_w_px = 499
 arena_h_px = 499
 

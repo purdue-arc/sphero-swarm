@@ -230,8 +230,6 @@ export function Perception({
         setConfig(prev => ({ ...prev, [key]: val }));
 
         if (key === "brightThresh") {
-            // Saved to gui/constants.json, which is where perception reads its
-            // tuning from — so a plain `python sphero_spotter.py -b` picks it up too
             persistTuning({ BRIGHT_THRESH: val as number });
         }
 

@@ -358,6 +358,7 @@ export function MainSimulation(p: Props) {
     if (p.perceptionStatus !== 'stopped') await sendSocket(6770, { action: 'toggle_grid' })
   })
   const startPerception = () => act(async () => {
+    await flushSettings()
     const config = { ...p.perceptionConfig, inputSource: p.perceptionConfig.inputSource === 'webcam' ? 'webcam' as const : 'oakd' as const }
     p.setPerceptionConfig(config)
     p.setPerceptionStatus('starting')

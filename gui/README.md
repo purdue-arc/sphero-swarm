@@ -24,7 +24,7 @@ This launches the desktop app. Electron manages the algorithm process, controls 
 
 The main workspace keeps four panels on screen:
 
-- **Settings (top left):** Edit the grid, Sphero tags, starting coordinates, and head/tail roles. Changes update the stopped algorithm preview immediately and save to `constants.json` automatically. Select a ball and click a grid node in the preview to place it.
+- **Settings (top left):** Edit the grid, Sphero tags, starting coordinates, and head/tail roles. Changes update the stopped algorithm preview immediately and save to the project-root `constants.json` automatically. Select a ball and click a grid node in the preview to place it. After changing the Sphero count, use **Restart Service** in the Perception tab if the camera service is running.
 - **Controls (top right):** Connect the fleet, see when each Sphero was found, retry a ball, disconnect it, disconnect all, or restart the controls service. Disconnect All and Restart wait for the controls session to release Sphero connections before starting a fresh server.
 - **Algorithms (bottom left):** See starting positions and ball IDs while stopped, then live algorithm positions while running. Start and Stop control the test. Use controls enables hardware movement when Spheros are connected; Step seconds sets the time between algorithm steps. The service restart button relaunches `gui_driver` as a child process.
 - **Perception (bottom right):** Choose OAK-D or a webcam, display grid lines, and start, stop, or restart the camera service.
