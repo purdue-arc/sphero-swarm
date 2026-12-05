@@ -141,6 +141,7 @@ export function MainSimulation(p: Props) {
   const saveQueue = useRef<Promise<void>>(Promise.resolve())
   const saveError = useRef<Error | null>(null)
   const runStartedAt = useRef(0)
+  const savedSpheroCount = useRef(p.constants.N_SPHEROS)
 
   const connection = useSpheroConnection(p.spheros, p.setSpheros)
   const { setAlgorithmRunning, setPerceptionStatus, perceptionStatus } = p
@@ -172,6 +173,11 @@ export function MainSimulation(p: Props) {
     setSaveState('saving')
     const operation = saveQueue.current.then(async () => {
       await window.electronAPI.saveConstants(value)
+      if (value.N_SPHEROS !== savedSpheroCount.current && (services.perception || perceptionStatus === 'started')) {
+        await window.electronAPI.restartPerception(p.perceptionConfig)
+        setPerceptionStatus('started')
+      }
+      savedSpheroCount.current = value.N_SPHEROS
       if (!p.algorithmRunning) {
         try { await sendSocket(6769, { type: 'reset' }) } catch { /* preview remains available locally while the service is offline */ }
       }
