@@ -16,7 +16,9 @@ class Sphero:
         self.x = x
         self.y = y
         self.prev_true_x = x
-        self.prev_true_y = y
+        # currently is close to the current position, resulting in a random angle, 
+        # this change should fix that by giving a previous position along the same line in direction 1
+        self.prev_true_y = y - 1
         self.true_x = x
         self.true_y = y
         self.target_x = target_x if target_x is not None else x
