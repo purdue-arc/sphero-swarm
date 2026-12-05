@@ -195,6 +195,33 @@
     font-size: 0.5rem;
 }
 
+.labelToggles {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin: -0.65rem 0 0.8rem;
+    color: #94a3b8;
+    font-size: 0.75rem;
+}
+
+.labelToggles label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    cursor: pointer;
+}
+
+.labelToggles input {
+    width: 13px;
+    height: 13px;
+    accent-color: #8b5cf6;
+}
+
+.labelToggles .disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
 .viewerContainer {
     width: 100%;
     height: 400px;

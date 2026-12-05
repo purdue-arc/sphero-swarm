@@ -15,18 +15,10 @@ import {
     faCrosshairs,
 } from "@fortawesome/free-solid-svg-icons";
 import { StreamViewer } from "../StreamViewer/streamViewer";
-import type { PerceptionConfig, SimulationSnapshot } from "../../types/swarm_types";
+import type { PerceptionConfig, SimulationSnapshot, SpheroDetection } from "../../types/swarm_types";
 import s from "./perception.module.css";
 
 // ── Types ────────────────────────────────────────────────────────────────────
-
-interface SpheroDetection {
-    id: number;
-    px: number;
-    py: number;
-    gx: number;
-    gy: number;
-}
 
 interface LatencyInfo {
     pipeline_ms: number;
@@ -85,19 +77,37 @@ const PERSIST_DEBOUNCE_MS = 400;
 // ── Component ────────────────────────────────────────────────────────────────
 
 export function Perception({
+    isVisible,
     spotterStatus,
     setSpotterStatus,
     config,
     setConfig,
     spheroTags = [],
     latestSimulationSnapshot,
+    spheroDetections,
+    onSpheroDetectionsChange,
+    showSpheroLabels,
+    setShowSpheroLabels,
+    showLabelId,
+    setShowLabelId,
+    showLabelLocation,
+    setShowLabelLocation,
 }: {
+    isVisible: boolean;
     spotterStatus: "stopped" | "starting" | "started";
     setSpotterStatus: Dispatch<SetStateAction<"stopped" | "starting" | "started">>;
     config: PerceptionConfig;
     setConfig: Dispatch<SetStateAction<PerceptionConfig>>;
     spheroTags?: string[];
     latestSimulationSnapshot: SimulationSnapshot | null;
+    spheroDetections: SpheroDetection[];
+    onSpheroDetectionsChange: (detections: SpheroDetection[]) => void;
+    showSpheroLabels: boolean;
+    setShowSpheroLabels: Dispatch<SetStateAction<boolean>>;
+    showLabelId: boolean;
+    setShowLabelId: Dispatch<SetStateAction<boolean>>;
+    showLabelLocation: boolean;
+    setShowLabelLocation: Dispatch<SetStateAction<boolean>>;
 }) {
     const [telemetry, setTelemetry] = useState<Telemetry | null>(null);
     const [feedView, setFeedView] = useState<"camera" | "mask">("camera");
@@ -120,6 +130,7 @@ export function Perception({
                 telemetryWsRef.current = null;
             }
             setTelemetry(null);
+            onSpheroDetectionsChange([]);
             return;
         }
 
@@ -132,6 +143,7 @@ export function Perception({
                 try {
                     const data: Telemetry = JSON.parse(e.data);
                     setTelemetry(data);
+                    onSpheroDetectionsChange(data.spheros);
                     // Transition from "starting" → "started" on first message
                     setSpotterStatus(prev => prev === "starting" ? "started" : prev);
                 } catch {
@@ -157,7 +169,7 @@ export function Perception({
                 telemetryWsRef.current = null;
             }
         };
-    }, [spotterStatus]);
+    }, [spotterStatus, onSpheroDetectionsChange]);
 
     // ── Handlers ─────────────────────────────────────────────────────────────
     const handleStart = async () => {
@@ -171,6 +183,7 @@ export function Perception({
         setServiceError("");
         setSpotterStatus("stopped");
         setTelemetry(null);
+        onSpheroDetectionsChange([]);
         try { await window.electronAPI.stopSpheroSpotter(); }
         catch (error) { setServiceError(String(error)); }
     };
@@ -179,6 +192,7 @@ export function Perception({
         setServiceError("");
         setSpotterStatus("starting");
         setTelemetry(null);
+        onSpheroDetectionsChange([]);
         try { await window.electronAPI.restartPerception(config); }
         catch (error) { setSpotterStatus("stopped"); setServiceError(String(error)); }
     };
@@ -249,6 +263,8 @@ export function Perception({
         telemetry.apriltag_count === 4 ? s.full :
         telemetry.apriltag_count > 0   ? s.partial :
         s.none;
+
+    if (!isVisible) return null;
 
     return (
         <div className={s.page}>
@@ -342,6 +358,11 @@ export function Perception({
                                     sizing="aspect"
                                     latestSimulationSnapshot={latestSimulationSnapshot}
                                     showCorrectionVectors={config.correctionVectors}
+                                    spheroDetections={spheroDetections}
+                                    spheroTags={spheroTags}
+                                    showSpheroLabels={showSpheroLabels}
+                                    showLabelId={showLabelId}
+                                    showLabelLocation={showLabelLocation}
                                 />
                                 <StreamViewer
                                     key="mask"
@@ -368,9 +389,30 @@ export function Perception({
                                 sizing="aspect"
                                 latestSimulationSnapshot={latestSimulationSnapshot}
                                 showCorrectionVectors={config.correctionVectors}
+                                spheroDetections={spheroDetections}
+                                spheroTags={spheroTags}
+                                showSpheroLabels={showSpheroLabels}
+                                showLabelId={showLabelId}
+                                showLabelLocation={showLabelLocation}
                             />
                         )}
                     </div>
+                    {(sideBySide || feedView === "camera") && (
+                        <div className={s.labelToggles} aria-label="Sphero feed labels">
+                            <label className={s.toggleItem}>
+                                <input type="checkbox" checked={showSpheroLabels} onChange={e => setShowSpheroLabels(e.target.checked)} />
+                                <span>Labels</span>
+                            </label>
+                            <label className={`${s.toggleItem} ${!showSpheroLabels ? s.disabled : ""}`}>
+                                <input type="checkbox" checked={showLabelId} disabled={!showSpheroLabels} onChange={e => setShowLabelId(e.target.checked)} />
+                                <span>ID</span>
+                            </label>
+                            <label className={`${s.toggleItem} ${!showSpheroLabels ? s.disabled : ""}`}>
+                                <input type="checkbox" checked={showLabelLocation} disabled={!showSpheroLabels} onChange={e => setShowLabelLocation(e.target.checked)} />
+                                <span>Location</span>
+                            </label>
+                        </div>
+                    )}
                     {showMask && (
                         <p className={s.maskHint}>
                             White pixels are above the brightness cutoff. Green boxes are

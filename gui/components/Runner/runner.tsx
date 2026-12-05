@@ -12,6 +12,7 @@ import type {
     SpheroConstants,
     SpheroStatus,
     SimulationSnapshot,
+    SpheroDetection,
 } from "../../types/swarm_types";
 
 export function Runner({
@@ -21,6 +22,13 @@ export function Runner({
     setPerceptionStatus,
     latestSimulationSnapshot,
     onSimulationSnapshot,
+    spheroDetections,
+    showSpheroLabels,
+    setShowSpheroLabels,
+    showLabelId,
+    setShowLabelId,
+    showLabelLocation,
+    setShowLabelLocation,
     speed,
     onSpeedChange,
     useControls,
@@ -34,6 +42,13 @@ export function Runner({
     setPerceptionStatus: Dispatch<SetStateAction<"stopped" | "starting" | "started">>;
     latestSimulationSnapshot: SimulationSnapshot | null;
     onSimulationSnapshot: (payload: SimulationSnapshot) => void;
+    spheroDetections: SpheroDetection[];
+    showSpheroLabels: boolean;
+    setShowSpheroLabels: (value: boolean) => void;
+    showLabelId: boolean;
+    setShowLabelId: (value: boolean) => void;
+    showLabelLocation: boolean;
+    setShowLabelLocation: (value: boolean) => void;
     speed: number;
     onSpeedChange: (value: number) => void;
     useControls: boolean;
@@ -61,6 +76,11 @@ export function Runner({
                              "Stopped"}
                         </span>
                     </div>
+                    <div className={styles.labelToggles} aria-label="Sphero feed labels">
+                        <label><input type="checkbox" checked={showSpheroLabels} onChange={e => setShowSpheroLabels(e.target.checked)} /> Labels</label>
+                        <label className={!showSpheroLabels ? styles.disabled : ""}><input type="checkbox" checked={showLabelId} disabled={!showSpheroLabels} onChange={e => setShowLabelId(e.target.checked)} /> ID</label>
+                        <label className={!showSpheroLabels ? styles.disabled : ""}><input type="checkbox" checked={showLabelLocation} disabled={!showSpheroLabels} onChange={e => setShowLabelLocation(e.target.checked)} /> Location</label>
+                    </div>
                     <div className={styles.viewerContainer}>
                         <StreamViewer
                             port={6767}
@@ -68,6 +88,11 @@ export function Runner({
                             setServerStatus={setPerceptionStatus}
                             latestSimulationSnapshot={latestSimulationSnapshot}
                             showCorrectionVectors
+                            spheroDetections={spheroDetections}
+                            spheroTags={constants.SPHERO_TAGS}
+                            showSpheroLabels={showSpheroLabels}
+                            showLabelId={showLabelId}
+                            showLabelLocation={showLabelLocation}
                         />
                     </div>
                 </div>

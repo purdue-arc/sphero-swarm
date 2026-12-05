@@ -379,11 +379,6 @@ next_bright_tid = 0
 single_area = blob_merge.SingleAreaEstimator()   # running size of one sphero
 _merge_state = {}    # frozenset of merged tracker ids -> how it was last split
 
-def class_name_for(cls_id):
-    if cls_id < 0 or model is None:
-        return "bright"
-    return model.names[cls_id]
-
 # Predicted track positions inside this many pixels of a blob's box count as
 # "this track is in that blob" when deciding whether the blob is a merge.
 MERGE_NEAR_MARGIN = 8
@@ -861,14 +856,9 @@ def process_frame_async():
                 spheros[disp_id] = SpheroCoordinate(disp_id, int(cx), int(cy))
                 lost_spheros.pop(disp_id, None)
 
-                class_name = class_name_for(cls_id)
                 cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 2)
-                cv2.circle(frame, (int(cx), int(cy)), 3, (0, 255, 0), -1)
-                label = f"{disp_id} {class_name} | Center: ({int(cx)}, {int(cy)})"
-                cv2.putText(frame, label, (int(x1), int(y1) - 6),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2, cv2.LINE_AA)
                 if args.debug:
-                    print(f"ID {disp_id} | {class_name} | Center: ({int(cx)}, {int(cy)})")
+                    print(f"ID {disp_id} | Center: ({int(cx)}, {int(cy)})")
 
             if args.brightness and tune.COLOR_ID:
                 learn_colours(dets, det_colours)
@@ -901,6 +891,8 @@ def process_frame_async():
                             "id": disp_id,
                             "px": int(cx), "py": int(cy),
                             "gx": round(gx, 2), "gy": round(gy, 2),
+                            "x1": int(x1), "y1": int(y1),
+                            "x2": int(x2), "y2": int(y2),
                         })
                 server.feed_status({
                     "type": "status",

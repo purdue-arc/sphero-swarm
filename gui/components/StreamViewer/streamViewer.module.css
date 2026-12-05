@@ -83,6 +83,49 @@
     overflow: visible;
 }
 
+.spheroLabelOverlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.spheroLabelDot {
+    position: absolute;
+    z-index: 1;
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid rgba(0, 0, 0, 0.85);
+    border-radius: 50%;
+    background: currentColor;
+    transform: translate(-50%, -50%);
+}
+
+.spheroLabel {
+    position: absolute;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    width: max-content;
+    max-width: 345px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    box-sizing: border-box;
+    padding: 4px 8px;
+    border: 1.5px solid currentColor;
+    border-radius: 7px;
+    background: rgba(7, 12, 20, 0.52);
+    color: currentColor;
+    font-size: 18px;
+    font-weight: 650;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.82;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
 .previousVector,
 .projectedVector {
     fill: none;

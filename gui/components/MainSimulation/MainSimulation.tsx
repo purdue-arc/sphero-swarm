@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowRotateRight, faBrain, faCamera, faCrosshairs, faGear, faGripVertical, faPlay, faPlus, faRobot, faStop, faTrash } from '@fortawesome/free-solid-svg-icons'
 import { StreamViewer } from '../StreamViewer/streamViewer'
 import { useSpheroConnection } from '../SpheroConnection/useSpheroConnection'
-import type { PerceptionConfig, SimulationSnapshot, SpheroConstants, SpheroStatus } from '../../types/swarm_types'
+import type { PerceptionConfig, SimulationSnapshot, SpheroConstants, SpheroStatus, SpheroDetection } from '../../types/swarm_types'
 import s from './MainSimulation.module.css'
 
 type Status = 'stopped' | 'starting' | 'started'
@@ -15,6 +15,10 @@ interface Props {
   perceptionStatus: Status; setPerceptionStatus: Setter<Status>;
   perceptionConfig: PerceptionConfig; setPerceptionConfig: Setter<PerceptionConfig>;
   latestSimulationSnapshot: SimulationSnapshot | null; setLatestSimulationSnapshot: Setter<SimulationSnapshot | null>;
+  spheroDetections: SpheroDetection[];
+  showSpheroLabels: boolean; setShowSpheroLabels: Setter<boolean>;
+  showLabelId: boolean; setShowLabelId: Setter<boolean>;
+  showLabelLocation: boolean; setShowLabelLocation: Setter<boolean>;
   simulationSpeed: number; setSimulationSpeed: Setter<number>;
   useControls: boolean; setUseControls: Setter<boolean>;
   useAlgorithmColors: boolean; setUseAlgorithmColors: Setter<boolean>;
@@ -534,7 +538,14 @@ export function MainSimulation(p: Props) {
         <div className={s.perceptionBody}>
           <div className={s.cameraControls}><label>Camera <select value={p.perceptionConfig.inputSource === 'webcam' ? 'webcam' : 'oakd'} disabled={busy} onChange={e => void setSource(e.target.value as 'oakd' | 'webcam')}><option value="oakd">OAK-D</option><option value="webcam">Webcam</option></select></label>
             <label className={s.gridSwitch}><input type="checkbox" checked={p.perceptionConfig.grid} disabled={busy} onChange={e => void toggleGrid(e.target.checked)} /> Display grid lines</label></div>
-          <div className={s.cameraFrame}><StreamViewer port={6767} serverStatus={p.perceptionStatus} setServerStatus={p.setPerceptionStatus} showStats={false} /></div>
+          <div className={s.labelToggles} aria-label="Sphero feed labels">
+            <label><input type="checkbox" checked={p.showSpheroLabels} onChange={e => p.setShowSpheroLabels(e.target.checked)} /> Labels</label>
+            <label className={!p.showSpheroLabels ? s.disabled : ''}><input type="checkbox" checked={p.showLabelId} disabled={!p.showSpheroLabels} onChange={e => p.setShowLabelId(e.target.checked)} /> ID</label>
+            <label className={!p.showSpheroLabels ? s.disabled : ''}><input type="checkbox" checked={p.showLabelLocation} disabled={!p.showSpheroLabels} onChange={e => p.setShowLabelLocation(e.target.checked)} /> Location</label>
+          </div>
+          <div className={s.cameraFrame}><StreamViewer port={6767} serverStatus={p.perceptionStatus} setServerStatus={p.setPerceptionStatus} showStats={false}
+            spheroDetections={p.spheroDetections} spheroTags={p.constants.SPHERO_TAGS}
+            showSpheroLabels={p.showSpheroLabels} showLabelId={p.showLabelId} showLabelLocation={p.showLabelLocation} /></div>
           <div className={s.cameraFooter}><span><i className={p.perceptionStatus === 'started' ? s.dotOn : s.dot} />{p.perceptionStatus === 'started' ? 'CAMERA LIVE' : p.perceptionStatus === 'starting' ? 'STARTING CAMERA' : 'CAMERA OFFLINE'}</span>
             <div className={s.buttonRow}>{p.perceptionStatus === 'stopped' ? <button className={s.primary} disabled={busy} onClick={() => void startPerception()}><FontAwesomeIcon icon={faPlay} /> Start</button>
               : <>{!detecting && <button className={s.primary} disabled={busy || p.perceptionStatus !== 'started'} onClick={() => void startDetection()} title="Start finding Spheros once the camera picture has settled"><FontAwesomeIcon icon={faCrosshairs} /> Start detecting</button>}

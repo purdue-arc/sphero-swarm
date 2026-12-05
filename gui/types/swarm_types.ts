@@ -16,6 +16,18 @@ export interface PerceptionConfig {
   brightThresh: number;
 }
 
+export interface SpheroDetection {
+  id: number;
+  px: number;
+  py: number;
+  gx: number;
+  gy: number;
+  x1?: number;
+  y1?: number;
+  x2?: number;
+  y2?: number;
+}
+
 export interface SpheroConstants {
   MARGIN: number;
   DIRECTIONS: number;

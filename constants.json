@@ -51,7 +51,7 @@
       1
     ]
   },
-  "N_SPHEROS": 1,
+  "N_SPHEROS": 3,
   "GRID_WIDTH": 5,
   "GRID_HEIGHT": 5,
   "SIM_DIST": 50,
@@ -147,16 +147,28 @@
     ]
   ],
   "SPHERO_TAGS": [
-    "SB-856A"
+    "SB-856A",
+    "SB-76B3",
+    "SB-E274"
   ],
   "INITIAL_POSITIONS": [
     [
       1,
       1
+    ],
+    [
+      0,
+      0
+    ],
+    [
+      1,
+      0
     ]
   ],
   "INITIAL_TRAITS": [
-    "head"
+    "head",
+    "tail",
+    "tail"
   ],
   "PERCEPTION": {
     "BRIGHT_THRESH": 130,

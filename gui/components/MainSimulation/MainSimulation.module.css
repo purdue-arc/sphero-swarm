@@ -818,6 +818,34 @@
     accent-color: #7152a2;
 }
 
+.labelToggles {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 0 0 9px;
+}
+
+.labelToggles label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #94a3b8;
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.labelToggles input {
+    width: 13px;
+    height: 13px;
+    accent-color: #7152a2;
+}
+
+.labelToggles .disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
 .cameraFrame {
     flex: 1;
     min-height: 160px;

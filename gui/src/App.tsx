@@ -7,7 +7,7 @@ import { Config } from '../components/Config/config'
 import { Simulation } from '../components/Simulation/simulation'
 import { Perception } from '../components/Perception/perception'
 import { MainSimulation } from '../components/MainSimulation/MainSimulation'
-import type { SpheroConstants, SpheroStatus, PerceptionConfig, SimulationSnapshot } from '../types/swarm_types'
+import type { SpheroConstants, SpheroStatus, PerceptionConfig, SimulationSnapshot, SpheroDetection } from '../types/swarm_types'
 
 type Reply = { status: string }
 declare global {
@@ -48,6 +48,10 @@ function App() {
   const [perceptionStatus, setPerceptionStatus] = useState<'stopped' | 'starting' | 'started'>('stopped')
   const [perceptionConfig, setPerceptionConfig] = useState<PerceptionConfig>(DEFAULT_PERCEPTION)
   const [latestSimulationSnapshot, setLatestSimulationSnapshot] = useState<SimulationSnapshot | null>(null)
+  const [spheroDetections, setSpheroDetections] = useState<SpheroDetection[]>([])
+  const [showSpheroLabels, setShowSpheroLabels] = useState(true)
+  const [showLabelId, setShowLabelId] = useState(true)
+  const [showLabelLocation, setShowLabelLocation] = useState(false)
   const [stepSeconds, setStepSeconds] = useState(4)
   const [useControls, setUseControls] = useState(false)
   const [useAlgorithmColors, setUseAlgorithmColors] = useState(true)
@@ -115,20 +119,30 @@ function App() {
         perceptionStatus={perceptionStatus} setPerceptionStatus={setPerceptionStatus}
         perceptionConfig={perceptionConfig} setPerceptionConfig={setPerceptionConfig}
         latestSimulationSnapshot={latestSimulationSnapshot} setLatestSimulationSnapshot={setLatestSimulationSnapshot}
+        spheroDetections={spheroDetections} showSpheroLabels={showSpheroLabels} setShowSpheroLabels={setShowSpheroLabels}
+        showLabelId={showLabelId} setShowLabelId={setShowLabelId}
+        showLabelLocation={showLabelLocation} setShowLabelLocation={setShowLabelLocation}
         simulationSpeed={stepSeconds} setSimulationSpeed={setStepSeconds}
         useControls={useControls} setUseControls={setUseControls}
         useAlgorithmColors={useAlgorithmColors} setUseAlgorithmColors={setUseAlgorithmColors} />}
       {currentView === 'dashboard' && <Runner constants={constants} spheros={spheros}
         perceptionStatus={perceptionStatus} setPerceptionStatus={setPerceptionStatus}
         latestSimulationSnapshot={latestSimulationSnapshot} onSimulationSnapshot={setLatestSimulationSnapshot}
+        spheroDetections={spheroDetections} showSpheroLabels={showSpheroLabels} setShowSpheroLabels={setShowSpheroLabels}
+        showLabelId={showLabelId} setShowLabelId={setShowLabelId}
+        showLabelLocation={showLabelLocation} setShowLabelLocation={setShowLabelLocation}
         speed={stepSeconds} onSpeedChange={setStepSeconds} useControls={useControls}
         onUseControlsChange={setUseControls} useAlgorithmColors={useAlgorithmColors}
         onUseAlgorithmColorsChange={setUseAlgorithmColors} />}
       {currentView === 'configuration' && <Config constants={constants} onUpdate={updateConstants} algorithmRunning={algorithmRunning} />}
       {currentView === 'controls' && <Controls constants={constants} spheros={spheros} setSpheros={setSpheros} algorithmRunning={algorithmRunning} onAlgorithmStopped={() => setAlgorithmRunning(false)} />}
-      {currentView === 'perception' && <Perception spotterStatus={perceptionStatus} setSpotterStatus={setPerceptionStatus}
+      <Perception isVisible={currentView === 'perception'} spotterStatus={perceptionStatus} setSpotterStatus={setPerceptionStatus}
         config={perceptionConfig} setConfig={setPerceptionConfig} spheroTags={constants.SPHERO_TAGS}
-        latestSimulationSnapshot={latestSimulationSnapshot} />}
+        latestSimulationSnapshot={latestSimulationSnapshot} spheroDetections={spheroDetections}
+        onSpheroDetectionsChange={setSpheroDetections}
+        showSpheroLabels={showSpheroLabels} setShowSpheroLabels={setShowSpheroLabels}
+        showLabelId={showLabelId} setShowLabelId={setShowLabelId}
+        showLabelLocation={showLabelLocation} setShowLabelLocation={setShowLabelLocation} />
       {currentView === 'simulation' && <Simulation {...simulationProps} initialRunning={algorithmRunning} onRunningChange={setAlgorithmRunning} />}
       {currentView === 'algorithms' && <Simulation {...simulationProps} initialRunning={algorithmRunning} onRunningChange={setAlgorithmRunning} />}
       {currentView === 'about' && <div className={styles.legacyPanel}><h1>About Sphero Swarm</h1><p>Swarm control and simulation workspace.</p></div>}
